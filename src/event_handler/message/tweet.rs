@@ -1,5 +1,6 @@
 use poise::serenity_prelude::{self as serenity, EditMessage};
 use serenity::{Context, Message};
+use twitter_text::extractor::Extractor;
 
 use crate::{
     Data,
@@ -9,6 +10,20 @@ use crate::{
         twitter::{self, get_access_token},
     },
 };
+
+/// X API は URL 付きの投稿だけ高い（2026年12月時点。URL なしは $0.015）
+///
+/// https://docs.x.com/x-api/getting-started/pricing
+const URL_POST_COST: &str = "約0.2ドル";
+
+fn confirm_message(content: &str, weighted_length: i32) -> String {
+    let mut text =
+        format!("この内容でポストしてよろしいですか？\n`weighted length: {weighted_length}/280`");
+    if !Extractor::new().extract_urls(content).is_empty() {
+        text.push_str(&format!("\n⚠️ URL付きのため、{URL_POST_COST}かかります。"));
+    }
+    text
+}
 
 pub async fn post(ctx: &Context, message: &Message, data: &Data) {
     if message.channel_id == Channel::XPoster.id() && !message.author.bot {
@@ -27,11 +42,7 @@ pub async fn post(ctx: &Context, message: &Message, data: &Data) {
             let (proceed, mut reply) = get_confirmation_serenity(
                 ctx,
                 message,
-                format!(
-                    "この内容でポストしてよろしいですか？\n`weighted length: {}/280`",
-                    parse_result.weighted_length
-                )
-                .as_str(),
+                &confirm_message(&message.content, parse_result.weighted_length),
                 ConfirmStyle::OkCancel,
             )
             .await
@@ -131,6 +142,31 @@ pub async fn post(ctx: &Context, message: &Message, data: &Data) {
                 .reply(&ctx.http, "無効な文字が含まれています。")
                 .await
                 .unwrap();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cost_is_shown_only_for_posts_with_url() {
+        for content in ["配信はこちら https://example.com/a", "example.com を見てね"] {
+            assert!(
+                confirm_message(content, 10).contains(URL_POST_COST),
+                "{content}"
+            );
+        }
+        for content in [
+            "今夜22時からVC呑み！",
+            "乾杯 #SAKEMAS @sakemasdiscord",
+            "3.5%のお酒",
+        ] {
+            assert!(
+                !confirm_message(content, 10).contains(URL_POST_COST),
+                "{content}"
+            );
         }
     }
 }
