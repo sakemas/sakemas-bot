@@ -1,22 +1,26 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1.94-slim-bookworm AS builder
+FROM rust:1.99.1-slim-bookworm AS builder
 
 WORKDIR /usr/src/sakemas-bot
-COPY Cargo.toml Cargo.lock ./
-COPY migrations ./migrations
-COPY src ./src
 
+# g++ は twitter-text、cmake は Opus と aws-lc-sys のビルドに使う
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
-    libssl-dev \
     cmake \
     g++ \
     make \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-RUN cargo build --release
+# ソース変更のたびに全依存をビルドし直さないよう、マニフェストだけで先にビルドする
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs \
+    && cargo build --release --locked \
+    && rm -rf src
+
+COPY src ./src
+RUN touch src/main.rs && cargo build --release --locked
 
 FROM debian:bookworm-slim
 
@@ -27,7 +31,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 COPY --from=builder /usr/src/sakemas-bot/target/release/sakemas-bot /app/sakemas-bot
-COPY --from=builder /usr/src/sakemas-bot/migrations /app/migrations
 
 ENV RUST_LOG=info
 
