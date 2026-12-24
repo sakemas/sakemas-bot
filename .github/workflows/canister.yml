@@ -24,7 +24,8 @@ jobs:
 
       - run: rustup target add wasm32-unknown-unknown
 
-      - run: npm install -g @icp-sdk/icp-cli @icp-sdk/ic-wasm
+      # 下で wasm を取り出す場所が icp-cli の版によって違うので、版を固定する
+      - run: npm install -g @icp-sdk/icp-cli@1.8.0 @icp-sdk/ic-wasm@0.11.1
 
       # `icp build` が .did を取り出すのに使う
       - run: cargo install candid-extractor --version 0.1.6 --locked
