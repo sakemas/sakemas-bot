@@ -19,5 +19,7 @@ pub async fn addition(ctx: &Context, new_member: &Member) {
         Channel::Introduction.mention()
     );
 
-    let _ = post_channel.say(&ctx.http, message).await;
+    if let Err(e) = post_channel.say(&ctx.http, message).await {
+        warn!("入室の挨拶に失敗しました: {e}");
+    }
 }

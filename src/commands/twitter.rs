@@ -68,6 +68,9 @@ pub async fn delete_tweet(
     ctx: Context<'_>,
     #[description = "Tweet ID"] post_id: String,
 ) -> Result<(), Error> {
+    // トークンの更新は Discord の応答期限（3秒）を超えることがある
+    ctx.defer().await?;
+
     let data = ctx.data();
     let token = get_access_token(data).await?;
     let access_token = match token.access_token.as_ref() {
