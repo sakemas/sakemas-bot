@@ -2,24 +2,18 @@
 
 Discordサーバー "**SAKEM@S**" 専用bot。
 
-_main_ ブランチへの merge により、Northflank 上で自動的にデプロイされる予定です。
+botは状態を持たない常駐プロセスで、データは ICP の canister に置いています。
+
+```
+src/             bot本体（Rust, poise/serenity）
+canisters/data/  データ層（ICP canister, Rust）
+deploy/akash/    Akash のデプロイ定義
+```
 
 ## デプロイ
 
-本番デプロイ手順は `docs/deployment-northflank.md` を参照してください。これは現在の試行構成です。
-
-OCI Free Tier 向けの Docker Compose 手順は `docs/deployment.md`、NixOS 向けの手順は `docs/deployment-nixos.md` に残っています。
-
-実行環境については `design/adr/0001-runtime-environment.md`、現在の試行については `design/adr/0007-northflank-sandbox-feasibility.md` を参照してください。
-
-### Northflank Sandbox 試行中
-
-現在、Northflank Sandbox を使った無料・常時稼働の PaaS デプロイを検証しています。
-
-- 調査結果: `design/adr/0007-northflank-sandbox-feasibility.md`
-- 手順: `docs/deployment-northflank.md`
-
-OCI Free Tier の ARM キャパシティが確保できない間、Northflank での動作確認を進めます。
+- bot本体は Akash で動かします。手順は [`deploy/akash/README.md`](deploy/akash/README.md) にあります。_main_ ブランチへの merge で GitHub Actions がイメージを GHCR に push しますが、Akash への反映は手で行います。
+- canister の手順は [`canisters/data/README.md`](canisters/data/README.md) にあります。
 
 ## 機能
 
@@ -44,46 +38,33 @@ OCI Free Tier の ARM キャパシティが確保できない間、Northflank �
 
 ### 環境変数
 
-1. `.env.example` を `.env` にコピーします。
-2. 開発時は `Secrets.dev.toml` の値を `.env` に移行します。`Secrets.dev.toml` は `.gitignore` 対象ですが、移行後は作業ツリーから削除してください。
-3. 本番値は Northflank ダッシュボードの環境変数 / Secret groups に設定します。OCI VM を使う場合は VM 上の `.env` に直接設定します。
+`.env.example` を `.env` にコピーして、値を埋めます。必要な変数はこのファイルにまとめてあります。
 
 ```bash
 cp .env.example .env
 ```
 
-```env
-# ./.env for development
+`BOT_IDENTITY_PEM` には、canister の admin に設定した identity の PEM を入れます。controller の鍵は使わないでください。環境変数は Akash のプロバイダから見えるためです（[ADR 0008](design/adr/0008-data-layer-on-icp.md)）。
 
-DATABASE_URL='postgresql://postgres:password@localhost:5432/sakemas_bot'
-DISCORD_TOKEN='***'
-TWITTER_CLIENT_ID='***'
-TWITTER_CLIENT_SECRET='***'
-VC_ANNOUNCEMENT_CHANNEL='***'
-WELCOME_CHANNEL='***'
-CAUTION_CHANNEL='***'
-INTRODUCTION_CHANNEL='***'
-X_POSTER_CHANNEL='***'
-```
+同じ `DISCORD_TOKEN` のbotを二重に起動すると、同じイベントに二重に反応します。本番が動いている間は、開発用の別のトークンを使ってください。
 
-### Docker Compose
-
-ローカル開発用の Docker Compose 構成です。本番の Northflank デプロイとは別物です。
+### 実行とテスト
 
 ```bash
-docker compose up -d db
+make run
+make test
 ```
 
-ビルド確認：
+ビルドには cmake と C++ コンパイラが必要です。
 
-```bash
-docker compose build
-```
+### X の最初のトークン
 
-本番同等の構成で bot も起動する場合は、`.env` を設定した上で：
+X に投稿するには、投稿用アカウントで一度だけ認可します。以後の更新はbotが行います。
 
-```bash
-docker compose up -d
-```
+1. [Developer Console](https://console.x.com) でアプリの OAuth 2.0 を有効にする
+   - アプリの種類は、Client Secret が発行される `Web App` か `Automated App / Bot`
+   - Callback URL に `http://127.0.0.1:8739/callback` を登録する（完全一致。`localhost` は不可）
+2. `make x-auth` を実行し、開いたブラウザで投稿用アカウントを認可する
+3. ターミナルに出たアカウント名を確かめて `y` を押す
 
-ただし、同じ `DISCORD_TOKEN` を使った bot が複数起動すると Discord Gateway で競合するため、本番移行完了までは app サービスをローカルで常時起動しないでください。現在 Northflank 上の本番サービスとの競合を避けるため、`.env` の `DISCORD_TOKEN` を使用する前に必ず確認してください。
+トークンは `DATA_CANISTER_ID` の canister に直接保存され、画面やファイルには出ません。アプリの Client ID か Secret を変えたときは、`.env` を直してからやり直してください。
