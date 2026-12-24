@@ -16,9 +16,12 @@ pub async fn schedule_vc_announcement(http: Arc<Http>) {
     let mut last = Utc::now();
     while let Some(next_event) = next_after(&schedule, last, Utc::now()) {
         time::sleep((next_event - Utc::now()).to_std().unwrap_or_default()).await;
-        let _ = channel_id
+        if let Err(e) = channel_id
             .say(&http, "@everyone 金曜日 22時定例、VC呑みの時間です！")
-            .await;
+            .await
+        {
+            warn!("VC 呑みの告知に失敗しました: {e}");
+        }
         info!("Scheduled event: {:?}", next_event);
         last = next_event;
     }
