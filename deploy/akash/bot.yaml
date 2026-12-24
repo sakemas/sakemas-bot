@@ -21,6 +21,12 @@ services:
       - DATA_CANISTER_ID=<data canister principal>
       - BOT_IDENTITY_PEM=<PEM を1行に潰したもの>
       - RUST_LOG=info
+    # bot は待ち受けをしないが、Akash は公開ポートのない定義を受け付けない
+    expose:
+      - port: 80
+        as: 80
+        to:
+          - global: true
 
 profiles:
   compute:
