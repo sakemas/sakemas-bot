@@ -19,17 +19,19 @@ This directory contains the architectural decisions that shape SAKEM@S bot. Each
 
 ## Accepted ADRs
 
-| Number                              | Title                | Status   |
-| ----------------------------------- | -------------------- | -------- |
-| [0001](0001-runtime-environment.md) | Runtime Environment  | accepted |
-| [0002](0002-database-selection.md)  | Database Selection   | accepted |
-| [0003](0003-secrets-management.md)  | Secrets Management   | accepted |
-| [0004](0004-containerization.md)    | Containerization     | accepted |
-| [0005](0005-songbird.md)            | Songbird Integration | accepted |
+| Number                            | Title                | Status   |
+| --------------------------------- | -------------------- | -------- |
+| [0003](0003-secrets-management.md) | Secrets Management   | accepted |
+| [0004](0004-containerization.md)   | Containerization     | accepted |
+| [0005](0005-songbird.md)           | Songbird Integration | accepted |
+| [0008](0008-data-layer-on-icp.md)  | Data Layer on ICP    | accepted |
+| [0009](0009-runtime-on-akash.md)   | Runtime on Akash     | accepted |
 
-## Proposed ADRs
+## Superseded ADRs
 
-| Number                                         | Title                          | Status   |
-| ---------------------------------------------- | ------------------------------ | -------- |
-| [0006](0006-nixos-deployment.md)               | NixOS Deployment Feasibility   | proposed |
-| [0007](0007-northflank-sandbox-feasibility.md) | Northflank Sandbox Feasibility | proposed |
+| Number                                         | Title                          | Superseded by |
+| ---------------------------------------------- | ------------------------------ | ------------- |
+| [0001](0001-runtime-environment.md)            | Runtime Environment            | 0009          |
+| [0002](0002-database-selection.md)             | Database Selection             | 0008          |
+| [0006](0006-nixos-deployment.md)               | NixOS Deployment Feasibility   | 0009          |
+| [0007](0007-northflank-sandbox-feasibility.md) | Northflank Sandbox Feasibility | 0009          |

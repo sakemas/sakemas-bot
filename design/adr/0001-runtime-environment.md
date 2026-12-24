@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 date: 2026-06-28
 deciders: project maintainers
 ---
@@ -8,7 +8,7 @@ deciders: project maintainers
 
 ## Status
 
-accepted
+superseded by `0009-runtime-on-akash.md`
 
 ## Context
 

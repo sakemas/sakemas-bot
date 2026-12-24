@@ -1,5 +1,7 @@
 # NixOS Deployment Guide
 
+> **[Deprecated]** The bot now runs on Akash and stores its data in an ICP canister (see `design/adr/0008-data-layer-on-icp.md` and `design/adr/0009-runtime-on-akash.md`). The PostgreSQL and `DATABASE_URL` steps below no longer match the code.
+
 > This guide is a **prototype** for the NixOS deployment path. It has not been
 > executed against a live Oracle Cloud instance yet. Validate each step on a
 > test VM before relying on it for production.

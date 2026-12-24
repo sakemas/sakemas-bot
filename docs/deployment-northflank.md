@@ -1,5 +1,7 @@
 # Northflank Sandbox Deployment Guide
 
+> **[Deprecated]** The bot now runs on Akash and stores its data in an ICP canister (see `design/adr/0008-data-layer-on-icp.md` and `design/adr/0009-runtime-on-akash.md`). The PostgreSQL and `DATABASE_URL` steps below no longer match the code.
+
 > This guide documents how to deploy SAKEM@S bot to [Northflank](https://northflank.com) using the free Sandbox tier and the existing `Dockerfile`.
 > It is a **feasibility study**: validate each step before treating it as production.
 >

@@ -8,7 +8,7 @@ deciders: project maintainers
 
 ## Status
 
-accepted
+accepted for the Docker image. The Docker Compose part is replaced by `0009-runtime-on-akash.md`.
 
 ## Context
 

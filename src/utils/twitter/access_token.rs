@@ -1,9 +1,8 @@
-use chrono::Utc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use twapi_v2::{api::post_2_oauth2_token_refresh_token, headers::Headers};
 
-use super::{TwitterError, TwitterTokenRow};
-use crate::Data;
+use super::TwitterError;
+use crate::{Data, db::TwitterToken};
 
 pub async fn refresh_access_token(
     token: &mut post_2_oauth2_token_refresh_token::Response,
@@ -24,13 +23,11 @@ pub async fn refresh_access_token(
 pub async fn get_access_token(
     data: &Data,
 ) -> Result<post_2_oauth2_token_refresh_token::Response, Box<dyn std::error::Error + Send + Sync>> {
-    let pool = &data.pool;
-
-    let row = sqlx::query_as::<_, TwitterTokenRow>(
-        "SELECT token_type, expires_in, access_token, scope, refresh_token FROM twitter_tokens",
-    )
-    .fetch_one(pool)
-    .await?;
+    let row = data
+        .db
+        .get_twitter_token()
+        .await?
+        .ok_or("X のトークンがまだ保存されていません")?;
 
     let mut token = post_2_oauth2_token_refresh_token::Response {
         token_type: row.token_type,
@@ -42,13 +39,12 @@ pub async fn get_access_token(
     };
 
     {
-        let now = Utc::now();
+        let now = Instant::now();
         let mut twitter_token_refreshed_at = data.twitter_token_refreshed_at.lock().unwrap();
 
         if let Some(refreshed_at) = twitter_token_refreshed_at.as_ref() {
             // if token is not expired, return it
-            let duration = now.signed_duration_since(*refreshed_at);
-            let duration = duration.to_std()?;
+            let duration = now.duration_since(*refreshed_at);
             let expires_in = token.expires_in.unwrap_or(7200);
             if duration < Duration::from_secs(expires_in as u64) {
                 return Ok(token);
@@ -60,22 +56,15 @@ pub async fn get_access_token(
 
     let response = refresh_access_token(&mut token, data).await?.0;
 
-    sqlx::query(
-        "UPDATE twitter_tokens
-        SET token_type = $1,
-            expires_in = $2,
-            access_token = $3,
-            scope = $4,
-            refresh_token = $5
-        WHERE id = 1",
-    )
-    .bind(response.token_type.clone())
-    .bind(response.expires_in)
-    .bind(response.access_token.clone().unwrap())
-    .bind(response.scope.clone())
-    .bind(response.refresh_token.clone().unwrap())
-    .execute(pool)
-    .await?;
+    data.db
+        .put_twitter_token(&TwitterToken {
+            token_type: response.token_type.clone(),
+            expires_in: response.expires_in,
+            access_token: response.access_token.clone().unwrap(),
+            scope: response.scope.clone(),
+            refresh_token: response.refresh_token.clone().unwrap(),
+        })
+        .await?;
 
     Ok(response)
 }

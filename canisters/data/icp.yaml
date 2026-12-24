@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://github.com/dfinity/icp-cli/raw/refs/tags/v1.0.0/docs/schemas/icp-yaml-schema.json
+
+canisters:
+  - name: data
+    recipe:
+      type: "@dfinity/rust@v3.3.0"
+
+networks:
+  - name: local
+    mode: managed
+    gateway:
+      port: 0

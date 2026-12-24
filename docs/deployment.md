@@ -1,5 +1,7 @@
 # Deployment Guide
 
+> **[Deprecated]** The bot now runs on Akash and stores its data in an ICP canister (see `design/adr/0008-data-layer-on-icp.md` and `design/adr/0009-runtime-on-akash.md`). The PostgreSQL and `DATABASE_URL` steps below no longer match the code.
+
 This document describes how to deploy SAKEM@S bot to Oracle Cloud Infrastructure (OCI) Free Tier.
 
 ## Prerequisites

@@ -1,0 +1,47 @@
+# bot 本体の Akash デプロイ定義
+#
+# テンプレートなので、秘密を書いたままコミットしない
+# SDL の環境変数はプロバイダから見える
+# 手順は deploy/akash/README.md を参照
+
+version: "2.0"
+
+services:
+  bot:
+    image: <registry>/sakemas-bot:<tag>
+    env:
+      - DISCORD_TOKEN=<discord bot token>
+      - VC_ANNOUNCEMENT_CHANNEL=<channel id>
+      - WELCOME_CHANNEL=<channel id>
+      - CAUTION_CHANNEL=<channel id>
+      - INTRODUCTION_CHANNEL=<channel id>
+      - X_POSTER_CHANNEL=<channel id>
+      - TWITTER_CLIENT_ID=<client id>
+      - TWITTER_CLIENT_SECRET=<client secret>
+      - DATA_CANISTER_ID=<data canister principal>
+      - BOT_IDENTITY_PEM=<PEM を1行に潰したもの>
+      - RUST_LOG=info
+
+profiles:
+  compute:
+    bot:
+      resources:
+        cpu:
+          units: 0.5
+        memory:
+          size: 512Mi
+        storage:
+          - size: 1Gi
+
+  placement:
+    dcloud:
+      pricing:
+        bot:
+          denom: uact
+          amount: 100
+
+deployment:
+  bot:
+    dcloud:
+      profile: bot
+      count: 1

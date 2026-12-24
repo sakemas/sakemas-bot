@@ -1,5 +1,4 @@
 use poise::serenity_prelude::Attachment;
-use sqlx::FromRow;
 use thiserror::Error;
 use twapi_v2::{
     api::{
@@ -14,15 +13,6 @@ mod access_token;
 pub mod media;
 
 pub use access_token::{get_access_token, refresh_access_token};
-
-#[derive(Debug, FromRow)]
-struct TwitterTokenRow {
-    token_type: Option<String>,
-    expires_in: Option<i64>,
-    access_token: String,
-    scope: Option<String>,
-    refresh_token: String,
-}
 
 #[derive(Debug, Error)]
 pub enum TwitterError {
