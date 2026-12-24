@@ -1,7 +1,10 @@
-/target
+target/
+**/.icp/cache/
 .shuttle-storage
 Secrets*.toml
 .env
+.env.*
+!.env.example
 .DS_Store
 
 /.zed

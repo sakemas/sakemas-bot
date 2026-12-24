@@ -1,0 +1,45 @@
+name: Canister
+
+# ビルドとテストだけ行い、wasm と hash を成果物として残す。
+# 本番への反映は、controller の権限を持つ人が手で行う（canisters/data/README.md）
+
+on:
+  pull_request:
+    paths: ["canisters/data/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: canisters/data
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: rustup target add wasm32-unknown-unknown
+
+      - run: npm install -g @icp-sdk/icp-cli @icp-sdk/ic-wasm
+
+      - run: cargo test
+
+      - run: icp build
+
+      - name: Publish wasm hash
+        run: |
+          cp .icp/cache/artifacts/data data.wasm
+          {
+            echo "wasm: $(stat -c%s data.wasm) bytes"
+            echo "sha256: \`$(sha256sum data.wasm | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-wasm
+          path: canisters/data/data.wasm
+          if-no-files-found: error

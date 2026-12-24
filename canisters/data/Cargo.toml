@@ -1,0 +1,26 @@
+# データ層 canister
+# bot とは別にビルドする。
+[package]
+name = "data"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+candid = "0.10"
+ic-cdk = "0.20"
+ic-stable-structures = "0.7"
+serde = { version = "1", features = ["derive"] }
+
+# 親リポジトリは workspace ではないので、独立させる。
+[workspace]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
