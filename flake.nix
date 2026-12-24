@@ -73,7 +73,7 @@
             # Keep the closure small on the free tier VM.
             environment.defaultPackages = [ ];
 
-            # Enable the bot service and its PostgreSQL dependency.
+            # Enable the bot service.
             services.sakemas-bot = {
               enable = true;
               package = sakemasBotFor pkgs;
@@ -93,7 +93,6 @@
               rustc
               rustfmt
               clippy
-              sqlx-cli
               pkg-config
               openssl
               libopus

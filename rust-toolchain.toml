@@ -1,0 +1,6 @@
+# ビルドに使うツールチェーンを固定する。edition 2024 なので 1.85 以上が必要。
+#
+# Dockerfile のベースイメージも同じバージョンに揃えてある。
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]

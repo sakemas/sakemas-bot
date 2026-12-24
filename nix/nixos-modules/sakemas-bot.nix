@@ -20,13 +20,14 @@ in
       default = "/etc/sakemas-bot/secrets.env";
       description = ''
         systemd EnvironmentFile path containing secrets such as DISCORD_TOKEN
-        and DATABASE_URL.
+        and BOT_IDENTITY_PEM.
 
         The file must be in KEY=VALUE format (systemd EnvironmentFile format).
         Example:
 
           DISCORD_TOKEN=...
-          DATABASE_URL=postgres://sakemas_bot:password@localhost/sakemas_bot
+          DATA_CANISTER_ID=...
+          BOT_IDENTITY_PEM=...
           VC_ANNOUNCEMENT_CHANNEL=...
           WELCOME_CHANNEL=...
           CAUTION_CHANNEL=...
@@ -36,16 +37,6 @@ in
           TWITTER_CLIENT_SECRET=...
 
         Do not commit this file to the repository.
-      '';
-    };
-
-    databaseUrlFile = mkOption {
-      type = types.nullOr types.path;
-      default = null;
-      description = ''
-        Optional separate EnvironmentFile path for DATABASE_URL. When set, it
-        is loaded in addition to secretsFile. This lets you keep DB
-        credentials outside the main secrets file.
       '';
     };
   };
@@ -61,22 +52,10 @@ in
 
     users.groups.sakemas-bot = { };
 
-    services.postgresql = {
-      enable = true;
-      ensureDatabases = [ "sakemas_bot" ];
-      ensureUsers = [
-        {
-          name = "sakemas_bot";
-          ensureDBOwnership = true;
-        }
-      ];
-    };
-
     systemd.services.sakemas-bot = {
       description = "SAKEM@S Discord bot";
       wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" "postgresql.service" ];
-      requires = [ "postgresql.service" ];
+      after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
 
       serviceConfig = {
@@ -84,11 +63,7 @@ in
         User = "sakemas-bot";
         Group = "sakemas-bot";
         WorkingDirectory = "/var/lib/sakemas-bot";
-        EnvironmentFile =
-          if cfg.databaseUrlFile != null then
-            [ cfg.secretsFile cfg.databaseUrlFile ]
-          else
-            cfg.secretsFile;
+        EnvironmentFile = cfg.secretsFile;
         ExecStart = "${cfg.package}/bin/sakemas-bot";
         Restart = "on-failure";
         RestartSec = "10s";

@@ -1,8 +1,9 @@
-use chrono::Utc;
 use poise::CreateReply;
+use std::time::Instant;
 
 use crate::{
     Context, Error,
+    db::TwitterToken,
     utils::{
         command::{ConfirmStyle, get_confirmation_poise},
         twitter::{TwitterError, delete_post, get_access_token},
@@ -33,24 +34,19 @@ pub async fn set_twitter_tokens(
                 .twitter_token_refreshed_at
                 .lock()
                 .unwrap()
-                .replace(Utc::now());
+                .replace(Instant::now());
         }
 
-        let pool = &ctx.data().pool;
-
-        sqlx::query(
-            "INSERT INTO twitter_tokens (id, expires_in, access_token, refresh_token)
-            VALUES (1, $1, $2, $3)
-            ON CONFLICT (id) DO UPDATE SET
-            expires_in = EXCLUDED.expires_in,
-            access_token = EXCLUDED.access_token,
-            refresh_token = EXCLUDED.refresh_token",
-        )
-        .bind(Some(0i64))
-        .bind(&access_token)
-        .bind(&refresh_token)
-        .execute(pool)
-        .await?;
+        ctx.data()
+            .db
+            .put_twitter_token(&TwitterToken {
+                token_type: Some("bearer".to_string()),
+                expires_in: Some(0),
+                access_token,
+                scope: None,
+                refresh_token,
+            })
+            .await?;
 
         reply
             .edit(ctx, CreateReply::default().content("初期化しました。"))

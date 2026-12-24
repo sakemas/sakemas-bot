@@ -6,15 +6,7 @@ pub async fn add_idol(
     ctx: Context<'_>,
     #[description = "追加するアイドルの名前"] name: String,
 ) -> Result<(), Error> {
-    let pool = &ctx.data().pool;
-
-    sqlx::query(
-        "INSERT INTO idols (name)
-        VALUES ($1)",
-    )
-    .bind(&name)
-    .execute(pool)
-    .await?;
+    ctx.data().db.create_idol(&name).await?;
 
     ctx.say("追加しました。").await?;
 

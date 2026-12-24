@@ -2,28 +2,37 @@
 extern crate tracing;
 
 use anyhow::Context as _;
-use chrono::{DateTime, Utc};
 use poise::serenity_prelude::{ClientBuilder, GatewayIntents};
 use songbird::SerenityInit;
-use sqlx::PgPool;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tracing_subscriber::EnvFilter;
 
-use self::{commands::*, event_handler::event_handler, utils::secret::get_secret};
+use self::{commands::*, db::Db, event_handler::event_handler, utils::secret::get_secret};
 
 mod commands;
+mod db;
 mod event_handler;
 mod scheduled_events;
 pub mod utils;
+mod x_auth;
 
 pub struct Data {
-    pool: PgPool,
+    pub db: Db,
     twitter_client_id: String,
     twitter_client_secret: String,
-    twitter_token_refreshed_at: Arc<Mutex<Option<DateTime<Utc>>>>,
+    twitter_token_refreshed_at: Arc<Mutex<Option<Instant>>>,
 }
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Context<'a> = poise::Context<'a, Data, Error>;
+
+const CHANNEL_ENV: &[&str] = &[
+    "VC_ANNOUNCEMENT_CHANNEL",
+    "WELCOME_CHANNEL",
+    "CAUTION_CHANNEL",
+    "INTRODUCTION_CHANNEL",
+    "X_POSTER_CHANNEL",
+];
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -35,16 +44,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         )
         .init();
 
-    let database_url = get_secret("DATABASE_URL")?;
-    let pool = PgPool::connect(&database_url)
-        .await
-        .context("failed to connect to database")?;
+    if std::env::args().nth(1).as_deref() == Some("x-auth") {
+        return Ok(x_auth::run().await?);
+    }
 
-    sqlx::migrate!().run(&pool).await.unwrap();
+    // チャンネルIDは使うときに読むので、渡し忘れにここで気付けるようにする
+    for name in CHANNEL_ENV {
+        get_secret(name)?;
+    }
 
     let discord_token = get_secret("DISCORD_TOKEN")?;
     let twitter_client_id = get_secret("TWITTER_CLIENT_ID")?;
     let twitter_client_secret = get_secret("TWITTER_CLIENT_SECRET")?;
+
+    let db = Db::from_env().await?;
+    info!(canister = %db.canister_id(), "データ層に接続しました");
 
     let intents = GatewayIntents::non_privileged()
         | GatewayIntents::MESSAGE_CONTENT
@@ -55,7 +69,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             Box::pin(async move {
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                 Ok(Data {
-                    pool,
+                    db,
                     twitter_client_id,
                     twitter_client_secret,
                     twitter_token_refreshed_at: Arc::new(Mutex::new(None)),
@@ -79,9 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 play_file(),
                 stop(),
             ],
-            event_handler: |ctx, event, framework, data| {
-                Box::pin(event_handler(ctx, event, framework, data))
-            },
+            event_handler: |framework, event| Box::pin(event_handler(framework, event)),
             ..Default::default()
         })
         .build();
@@ -92,6 +104,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .await
         .context("failed to build Discord client")?;
 
+    info!("Discord に接続します");
     client.start().await.context("client exited with error")?;
     Ok(())
 }
