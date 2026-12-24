@@ -3893,6 +3893,7 @@ dependencies = [
  "ic-agent",
  "poise",
  "reqwest 0.12.28",
+ "rustls 0.23.41",
  "serde",
  "serde_json",
  "serenity",

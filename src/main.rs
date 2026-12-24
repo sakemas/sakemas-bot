@@ -44,6 +44,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         )
         .init();
 
+    install_tls_provider();
+
     if std::env::args().nth(1).as_deref() == Some("x-auth") {
         return Ok(x_auth::run().await?);
     }
@@ -107,4 +109,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     info!("Discord に接続します");
     client.start().await.context("client exited with error")?;
     Ok(())
+}
+
+/// 依存クレートが ring と aws-lc-rs の両方を有効にするので、使う側を決めておく
+///
+/// 決めないと、songbird が VC に接続するときに panic する
+fn install_tls_provider() {
+    // 設定済みのときだけ失敗するので、結果は見なくてよい
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tls_config_can_be_built() {
+        install_tls_provider();
+        let _ = rustls::ClientConfig::builder();
+    }
 }
