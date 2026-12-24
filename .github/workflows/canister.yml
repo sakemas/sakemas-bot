@@ -5,7 +5,7 @@ name: Canister
 
 on:
   pull_request:
-    paths: ["canisters/data/**"]
+    paths: ["canisters/data/**", ".github/workflows/canister.yml"]
   workflow_dispatch:
 
 jobs:
@@ -25,6 +25,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
 
       - run: npm install -g @icp-sdk/icp-cli @icp-sdk/ic-wasm
+
+      # `icp build` が .did を取り出すのに使う
+      - run: cargo install candid-extractor --version 0.1.6 --locked
 
       - run: cargo test
 

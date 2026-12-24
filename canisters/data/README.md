@@ -25,6 +25,8 @@ bot のデータを保持する。設計の理由は [ADR 0008](../../design/adr
 ビルドは `icp` に任せる（`@dfinity/rust` レシピが cargo を回す）。手で cargo を叩くと、
 ビルドを忘れたまま古い wasm を配る事故が起きる。
 
+`icp`、`ic-wasm`、`candid-extractor`（`cargo install candid-extractor --locked`）が必要。
+
 ```bash
 # テストだけは cargo で直接
 cargo test
