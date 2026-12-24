@@ -7,6 +7,7 @@ use poise::serenity_prelude::{ClientBuilder, GatewayIntents};
 use songbird::SerenityInit;
 use sqlx::PgPool;
 use std::sync::{Arc, Mutex};
+use tracing_subscriber::EnvFilter;
 
 use self::{commands::*, event_handler::event_handler, utils::secret::get_secret};
 
@@ -27,6 +28,12 @@ pub type Context<'a> = poise::Context<'a, Data, Error>;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     dotenvy::dotenv().ok();
+
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
 
     let database_url = get_secret("DATABASE_URL")?;
     let pool = PgPool::connect(&database_url)

@@ -3593,6 +3593,7 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "twapi-v2",
  "twitter-text",
  "twitter_text_config",
