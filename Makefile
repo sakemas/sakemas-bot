@@ -5,11 +5,11 @@ clean:
 	cargo clean
 
 run:
-	cargo run
+	set -a; . ./.env; set +a; cargo run
 
 # X の最初のトークンを取得して canister に保存する
 x-auth:
-	cargo run -- x-auth
+	set -a; . ./.env; set +a; cargo run -- x-auth
 
 # bot と canister のテスト
 test:
